@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>电商男装可视化看板 DEMO - 登录</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    body { display:flex; align-items:center; justify-content:center; min-height:100vh; background:var(--bg); }
+    .login-wrap { display:flex; width:820px; max-width:96vw; background:var(--white); border-radius:6px; box-shadow:0 4px 24px rgba(0,0,0,.10); overflow:hidden; }
+    .login-left {
+      flex:1; background:linear-gradient(135deg,#1E40AF 0%,#2563EB 60%,#3B82F6 100%);
+      padding:48px 40px; display:flex; flex-direction:column; justify-content:center;
+    }
+    .login-left h1 { color:#fff; font-size:22px; font-weight:700; margin-bottom:12px; line-height:1.4; }
+    .login-left p  { color:rgba(255,255,255,.75); font-size:13px; line-height:1.8; }
+    .login-left .badge {
+      display:inline-block; background:rgba(255,255,255,.15); color:#fff;
+      font-size:12px; padding:4px 10px; border-radius:20px; margin-top:20px; margin-right:6px;
+    }
+    .login-right { width:340px; padding:48px 36px; display:flex; flex-direction:column; justify-content:center; }
+    .login-right h2 { font-size:20px; font-weight:700; color:var(--title); margin-bottom:4px; }
+    .login-right .sub { font-size:12px; color:var(--muted); margin-bottom:28px; }
+    .form-group { margin-bottom:16px; }
+    .form-label { font-size:13px; font-weight:500; color:var(--title); margin-bottom:6px; display:block; }
+    .form-control {
+      width:100%; padding:9px 12px; border:1px solid var(--border); border-radius:4px;
+      font-size:14px; color:var(--title); outline:none; transition:border .15s;
+    }
+    .form-control:focus { border-color:var(--accent); }
+    .login-btn {
+      width:100%; padding:10px; background:var(--primary); color:#fff;
+      border:none; border-radius:4px; font-size:14px; font-weight:600;
+      cursor:pointer; transition:background .15s; margin-top:4px;
+    }
+    .login-btn:hover { background:#1a37a0; }
+    .login-hint { font-size:12px; color:var(--muted); margin-top:16px; line-height:1.7; }
+    .login-compliance { font-size:11px; color:var(--muted); text-align:center; margin-top:20px; padding-top:16px; border-top:1px solid var(--border); }
+    .error-msg { color:var(--danger); font-size:12px; margin-top:8px; display:none; }
+    .quick-accounts { margin-top:12px; }
+    .quick-accounts p { font-size:12px; color:var(--muted); margin-bottom:6px; }
+    .quick-btn {
+      display:inline-block; font-size:11px; padding:3px 8px;
+      border:1px solid var(--border); border-radius:3px; cursor:pointer;
+      margin:2px; color:var(--text); background:var(--bg);
+      transition:all .15s;
+    }
+    .quick-btn:hover { border-color:var(--accent); color:var(--accent); }
+  </style>
+</head>
+<body>
+<div class="login-wrap">
+  <!-- 左侧介绍 -->
+  <div class="login-left">
+    <h1>📦 电商男装<br>可视化看板 DEMO</h1>
+    <p>面向电商男装企业 B 端运营、仓储、销售、数据等岗位人员的轻量级数据可视化分析工具。</p>
+    <p style="margin-top:12px">覆盖交易 · 商品 · 仓储 · 用户全链路数据看板，支持多角色权限管控与数据脱敏。</p>
+    <div style="margin-top:24px">
+      <span class="badge">📊 4大看板</span>
+      <span class="badge">🔒 6类角色权限</span>
+      <span class="badge">🛡 数据脱敏</span>
+      <span class="badge">📋 操作日志</span>
+    </div>
+  </div>
+
+  <!-- 右侧登录表单 -->
+  <div class="login-right">
+    <h2>欢迎登录</h2>
+    <p class="sub">请使用您的账号登录系统</p>
+
+    <div class="form-group">
+      <label class="form-label">用户名</label>
+      <input class="form-control" id="username" type="text" placeholder="请输入用户名" value="admin">
+    </div>
+    <div class="form-group">
+      <label class="form-label">密码</label>
+      <input class="form-control" id="password" type="password" placeholder="请输入密码" value="admin123">
+    </div>
+    <p class="error-msg" id="error-msg">⚠ 用户名或密码错误，请重试</p>
+    <button class="login-btn" id="login-btn" onclick="doLogin()">登 录</button>
+
+    <div class="quick-accounts">
+      <p>快速体验（点击自动填入）：</p>
+      <span class="quick-btn" onclick="fillAccount('admin','admin123')">管理员</span>
+      <span class="quick-btn" onclick="fillAccount('manager','manager123')">运营主管</span>
+      <span class="quick-btn" onclick="fillAccount('operator','op123')">普通运营</span>
+      <span class="quick-btn" onclick="fillAccount('wh_mgr','wh123')">仓储主管</span>
+      <span class="quick-btn" onclick="fillAccount('analyst','data123')">数据专员</span>
+    </div>
+
+    <p class="login-hint">忘记密码？请联系管理员重置</p>
+    <p class="login-compliance">登录即表示同意《数据安全与隐私保护规范》<br>数据仅用于企业内部运营分析，禁止外部传播</p>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toast-wrap"></div>
+
+<script src="js/common.js"></script>
+<script>
+  // 已登录则直接跳转
+  if (Auth.isLoggedIn()) location.href = 'pages/overview.html';
+
+  function fillAccount(u, p) {
+    document.getElementById('username').value = u;
+    document.getElementById('password').value = p;
+  }
+
+  async function doLogin() {
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value;
+    const btn = document.getElementById('login-btn');
+    const err = document.getElementById('error-msg');
+    if (!username || !password) { err.style.display='block'; err.textContent='⚠ 请输入用户名和密码'; return; }
+    btn.textContent = '登录中...';
+    btn.disabled = true;
+    const res = await fetch('http://127.0.0.1:5000/api/login', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({username, password})
+    }).then(r=>r.json()).catch(()=>null);
+    btn.textContent = '登 录';
+    btn.disabled = false;
+    if (res && res.code === 200) {
+      Auth.save(res.data);
+      err.style.display = 'none';
+      location.href = 'pages/overview.html';
+    } else {
+      err.style.display = 'block';
+      err.textContent = res ? res.msg : '⚠ 无法连接到后台服务，请先启动后台';
+    }
+  }
+
+  document.addEventListener('keydown', e => { if (e.key==='Enter') doLogin(); });
+</script>
+</body>
+</html>

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>核心数据看板 - 电商男装可视化看板</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+  <script src="../js/common.js"></script>
+</head>
+<body>
+<div id="navbar" class="navbar"></div>
+<div id="role-bar" class="role-bar"></div>
+<div id="filter-bar" class="filter-bar"></div>
+
+<div class="main">
+  <div class="kpi-grid" id="kpi-grid"></div>
+
+  <div style="display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-bottom:16px">
+    <div class="card">
+      <div class="card-title" style="justify-content:space-between;align-items:center">
+        <span>📈 销售额趋势</span>
+        <div style="display:flex;align-items:center;gap:14px;font-size:12px;font-weight:400;color:var(--text)">
+          <span style="display:flex;align-items:center;gap:5px"><i style="display:inline-block;width:24px;height:3px;background:#1E40AF;border-radius:2px"></i> 销售额</span>
+          <span style="display:flex;align-items:center;gap:5px"><i style="display:inline-block;width:24px;height:2px;background:#3B82F6;border-radius:2px;border-top:2px dashed #3B82F6;background:none"></i> 目标值</span>
+        </div>
+      </div>
+      <div id="chart-trend" class="chart-box"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">🥧 订单来源分布</div>
+      <div id="chart-source" class="chart-box"></div>
+    </div>
+  </div>
+
+  <div class="chart-grid-2">
+    <div class="card">
+      <div class="card-title" style="justify-content:space-between">
+        <span>📊 核心指标对比</span>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-sm btn-primary" id="btn-period" onclick="setCompareMode('period')">周期对比</button>
+          <button class="btn btn-sm btn-outline" id="btn-dept" onclick="setCompareMode('dept')">部门对比</button>
+        </div>
+      </div>
+      <div id="chart-compare" class="chart-box"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">⚡ 实时数据监控
+        <span style="font-size:11px;color:var(--muted);font-weight:400;margin-left:8px">每10分钟更新</span>
+      </div>
+      <div id="realtime-cards"></div>
+      <div id="chart-realtime" style="height:130px;margin-top:8px"></div>
+      <div id="anomaly-list" style="margin-top:8px"></div>
+    </div>
+  </div>
+
+  <div class="chart-grid-2">
+    <div class="card">
+      <div class="card-title">💳 支付方式分布</div>
+      <div id="chart-payment" class="chart-box-sm"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">📦 订单状态分布</div>
+      <div id="chart-status" class="chart-box-sm"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 导出弹窗 -->
+<div class="modal-overlay" id="export-modal">
+  <div class="modal-box">
+    <div class="modal-title">⬇ 导出数据</div>
+    <span class="modal-close" onclick="closeExportModal()">✕</span>
+    <input type="hidden" id="export-summary-flag" value="0">
+    <div style="margin-bottom:12px">
+      <div style="font-size:13px;font-weight:500;margin-bottom:8px">选择导出格式：</div>
+      <label style="margin-right:16px;font-size:13px"><input type="radio" name="export-fmt" value="json" checked> JSON</label>
+      <label style="margin-right:16px;font-size:13px"><input type="radio" name="export-fmt" value="excel"> Excel</label>
+      <label style="font-size:13px"><input type="radio" name="export-fmt" value="csv"> CSV</label>
+    </div>
+    <div style="margin-bottom:12px">
+      <label style="font-size:13px;display:block;margin-bottom:6px">验证身份（输入登录密码）：</label>
+      <input class="filter-input" id="export-pwd" type="password" placeholder="请输入登录密码" style="width:100%">
+    </div>
+    <div class="security-tip">⚠ 此文件可能包含敏感数据，请妥善保管，勿随意传播</div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeExportModal()">取消</button>
+      <button class="btn btn-primary" onclick="doExport()">确认导出</button>
+    </div>
+  </div>
+</div>
+
+<!-- 权限弹窗 -->
+<div class="modal-overlay" id="perm-modal">
+  <div class="modal-box" style="max-width:340px">
+    <div class="modal-title" style="color:var(--danger)">🔒 权限不足</div>
+    <span class="modal-close" onclick="closePermModal()">✕</span>
+    <p id="perm-msg" style="font-size:13px;color:var(--text);margin-bottom:16px"></p>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closePermModal()">关闭</button>
+      <button class="btn btn-primary" onclick="closePermModal()">联系管理员申请</button>
+    </div>
+  </div>
+</div>
+
+<script src="../js/overview.js"></script>
+</body>
+</html>

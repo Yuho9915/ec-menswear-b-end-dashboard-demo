@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>用户看板 - 电商男装可视化看板</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+  <script src="../js/common.js"></script>
+</head>
+<body>
+<div id="navbar" class="navbar"></div>
+<div id="role-bar" class="role-bar"></div>
+<div id="filter-bar" class="filter-bar"></div>
+
+<div class="main">
+  <div class="security-tip" style="margin-bottom:12px">
+    📌 本看板所有数据均已脱敏处理，仅展示聚合分析结果，不包含任何个人隐私信息（手机号、姓名、地址等）
+  </div>
+
+  <div class="card" style="margin-bottom:16px">
+    <div class="card-title" style="justify-content:space-between;align-items:center">
+      <span>📈 用户增长趋势</span>
+      <div style="display:flex;align-items:center;gap:14px;font-size:12px;font-weight:400;color:var(--text)">
+        <span style="display:flex;align-items:center;gap:5px"><i style="display:inline-block;width:20px;height:12px;background:#1E40AF;border-radius:2px;opacity:.85"></i> 新增用户</span>
+        <span style="display:flex;align-items:center;gap:5px"><i style="display:inline-block;width:24px;height:3px;background:#F59E0B;border-radius:2px"></i> 激活率</span>
+      </div>
+    </div>
+    <div id="chart-growth" class="chart-box"></div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:16px">
+    <div class="card">
+      <div class="card-title">👥 性别分布</div>
+      <div id="chart-gender" class="chart-box-sm"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">🎂 年龄分布</div>
+      <div id="chart-age" class="chart-box-sm"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">💰 消费层级</div>
+      <div id="chart-consume" class="chart-box-sm"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:16px">
+    <div class="card-title">🗺️ 地域分布（仅省份/城市，不含详细地址）</div>
+    <div id="chart-region" class="chart-box-sm"></div>
+  </div>
+
+  <div class="chart-grid-2">
+    <div class="card">
+      <div class="card-title" style="justify-content:space-between;align-items:center">
+        <span>🔁 用户留存率</span>
+        <div style="display:flex;align-items:center;gap:14px;font-size:12px;font-weight:400;color:var(--text)">
+          <span style="display:flex;align-items:center;gap:5px"><i style="display:inline-block;width:24px;height:3px;background:#1E40AF;border-radius:2px"></i> 次日留存</span>
+          <span style="display:flex;align-items:center;gap:5px"><i style="display:inline-block;width:24px;height:3px;background:#3B82F6;border-radius:2px"></i> 7日留存</span>
+          <span style="display:flex;align-items:center;gap:5px"><i style="display:inline-block;width:24px;height:2px;border-top:2px dashed #93C5FD"></i> 30日留存</span>
+        </div>
+      </div>
+      <div id="chart-retention" class="chart-box"></div>
+    </div>
+    <div class="card">
+      <div class="card-title" style="justify-content:space-between;align-items:center">
+        <span>🛒 转化漏斗</span>
+        <span style="font-size:11px;font-weight:400;color:var(--muted);background:var(--bg);padding:2px 8px;border-radius:3px">🆕 含复购环节</span>
+      </div>
+      <div id="chart-funnel" style="height:300px"></div>
+      <!-- 复购辅助区 -->
+      <div id="repurchase-section" style="margin-top:14px;border-top:1px solid var(--border);padding-top:12px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+          <span style="font-size:13px;font-weight:600;color:var(--primary)">🔁 复购分析</span>
+          <div style="display:flex;gap:6px">
+            <button class="btn btn-sm btn-primary" id="btn-repurchase-level" onclick="setRepurchaseDim('level')">用户层级</button>
+            <button class="btn btn-sm btn-outline" id="btn-repurchase-cat" onclick="setRepurchaseDim('category')">商品类目</button>
+          </div>
+        </div>
+        <!-- 复购核心指标 -->
+        <div id="repurchase-kpi" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px"></div>
+        <!-- 复购维度图 -->
+        <div id="chart-repurchase-dim" style="height:160px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 导出弹窗 -->
+<div class="modal-overlay" id="export-modal">
+  <div class="modal-box">
+    <div class="modal-title">⬇ 导出数据</div>
+    <span class="modal-close" onclick="closeExportModal()">✕</span>
+    <input type="hidden" id="export-summary-flag" value="0">
+    <div style="margin-bottom:12px">
+      <label style="margin-right:16px;font-size:13px"><input type="radio" name="export-fmt" value="json" checked> JSON</label>
+      <label style="margin-right:16px;font-size:13px"><input type="radio" name="export-fmt" value="excel"> Excel</label>
+      <label style="font-size:13px"><input type="radio" name="export-fmt" value="csv"> CSV</label>
+    </div>
+    <div style="margin-bottom:12px">
+      <label style="font-size:13px;display:block;margin-bottom:6px">验证身份（输入登录密码）：</label>
+      <input class="filter-input" id="export-pwd" type="password" placeholder="请输入登录密码" style="width:100%">
+    </div>
+    <div class="security-tip">⚠ 用户数据已脱敏，导出内容仅包含聚合数据，不含个人隐私信息</div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeExportModal()">取消</button>
+      <button class="btn btn-primary" onclick="doExport()">确认导出</button>
+    </div>
+  </div>
+</div>
+
+<!-- 权限弹窗 -->
+<div class="modal-overlay" id="perm-modal">
+  <div class="modal-box" style="max-width:340px">
+    <div class="modal-title" style="color:var(--danger)">🔒 权限不足</div>
+    <span class="modal-close" onclick="closePermModal()">✕</span>
+    <p id="perm-msg" style="font-size:13px;color:var(--text);margin-bottom:16px"></p>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closePermModal()">关闭</button>
+      <button class="btn btn-primary" onclick="closePermModal()">联系管理员申请</button>
+    </div>
+  </div>
+</div>
+
+<script src="../js/user.js"></script>
+</body>
+</html>

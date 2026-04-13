@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>仓库看板 - 电商男装可视化看板</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+  <script src="../js/common.js"></script>
+</head>
+<body>
+<div id="navbar" class="navbar"></div>
+<div id="role-bar" class="role-bar"></div>
+<div id="filter-bar" class="filter-bar"></div>
+
+<div class="main">
+  <!-- 仓库总览KPI -->
+  <div class="kpi-grid" id="wh-kpi" style="grid-template-columns:repeat(4,1fr)"></div>
+
+  <!-- 出入库趋势 -->
+  <div class="card" style="margin-bottom:16px">
+    <div class="card-title" style="justify-content:space-between;align-items:center">
+      <span>📦 出入库趋势</span>
+      <div style="display:flex;align-items:center;gap:14px;font-size:12px;font-weight:400;color:var(--text)">
+        <span style="display:flex;align-items:center;gap:5px"><i style="display:inline-block;width:24px;height:3px;background:#1E40AF;border-radius:2px"></i> 入库量</span>
+        <span style="display:flex;align-items:center;gap:5px"><i style="display:inline-block;width:24px;height:3px;background:#3B82F6;border-radius:2px"></i> 出库量</span>
+        <span style="display:flex;align-items:center;gap:5px"><i style="display:inline-block;width:24px;height:2px;border-top:2px dashed #F59E0B"></i> 退换货入库</span>
+      </div>
+    </div>
+    <div id="chart-inout" class="chart-box-lg"></div>
+  </div>
+
+  <!-- 库存周转率 + 滞销库存 -->
+  <div class="chart-grid-2">
+    <div class="card">
+      <div class="card-title">🔄 库存周转率（按类目）</div>
+      <div id="chart-turnover" class="chart-box"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">⚠️ 滞销库存占比</div>
+      <div id="chart-stale" class="chart-box"></div>
+    </div>
+  </div>
+
+  <!-- 仓储效率 + 损耗率 -->
+  <div class="chart-grid-2" style="margin-top:16px">
+    <div class="card">
+      <div class="card-title">⚡ 仓储效率指标</div>
+      <div id="wh-efficiency" style="padding:4px 0"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">💔 库存损耗率
+        <span class="desens-tip" style="margin-left:8px">损耗金额仅管理员可见</span>
+      </div>
+      <div id="chart-loss" class="chart-box-sm"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 导出弹窗 -->
+<div class="modal-overlay" id="export-modal">
+  <div class="modal-box">
+    <div class="modal-title">⬇ 导出数据</div>
+    <span class="modal-close" onclick="closeExportModal()">✕</span>
+    <input type="hidden" id="export-summary-flag" value="0">
+    <div style="margin-bottom:12px">
+      <label style="margin-right:16px;font-size:13px"><input type="radio" name="export-fmt" value="json" checked> JSON</label>
+      <label style="margin-right:16px;font-size:13px"><input type="radio" name="export-fmt" value="excel"> Excel</label>
+      <label style="font-size:13px"><input type="radio" name="export-fmt" value="csv"> CSV</label>
+    </div>
+    <div style="margin-bottom:12px">
+      <label style="font-size:13px;display:block;margin-bottom:6px">验证身份（输入登录密码）：</label>
+      <input class="filter-input" id="export-pwd" type="password" placeholder="请输入登录密码" style="width:100%">
+    </div>
+    <div class="security-tip">⚠ 此文件可能包含敏感数据，请妥善保管，勿随意传播</div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeExportModal()">取消</button>
+      <button class="btn btn-primary" onclick="doExport()">确认导出</button>
+    </div>
+  </div>
+</div>
+
+<!-- 权限弹窗 -->
+<div class="modal-overlay" id="perm-modal">
+  <div class="modal-box" style="max-width:340px">
+    <div class="modal-title" style="color:var(--danger)">🔒 权限不足</div>
+    <span class="modal-close" onclick="closePermModal()">✕</span>
+    <p id="perm-msg" style="font-size:13px;color:var(--text);margin-bottom:16px"></p>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closePermModal()">关闭</button>
+      <button class="btn btn-primary" onclick="closePermModal()">联系管理员申请</button>
+    </div>
+  </div>
+</div>
+
+<script src="../js/warehouse.js"></script>
+</body>
+</html>

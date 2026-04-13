@@ -1,0 +1,23 @@
+# 忽略系统冗余文件
+.DS_Store  # Mac系统忽略
+Thumbs.db  # Windows系统忽略
+
+# 忽略本地临时文件
+temp/
+log/
+*.log
+
+# 本项目无需npm，忽略npm相关文件（即使不存在，提前添加避免后续误传）
+node_modules/
+package.json
+package-lock.json
+dist/
+build/
+
+# 忽略Python虚拟环境（若有）
+venv/
+env/
+
+# 忽略IDE配置文件（如VS Code、Cursor）
+.vscode/
+.idea/

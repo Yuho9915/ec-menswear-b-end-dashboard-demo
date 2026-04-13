@@ -1,0 +1,431 @@
+---
+alwaysApply: false
+---
+
+# 电商男装可视化看板 DEMO 新增功能数据接口对接文档
+
+> 覆盖本次新增的两个功能接口：**商品看板-退款订单模块** 和 **用户看板-转化漏斗复购环节**。
+> 明确「数据从哪来、怎么传、格式是什么」，供前后端对接与联调使用。
+
+---
+
+## 1. 全局约定
+
+### 1.1 服务地址
+
+```
+本地服务基址：http://127.0.0.1:5000/api
+前端常量（common.js）：const API_BASE = 'http://127.0.0.1:5000/api'
+```
+
+### 1.2 身份认证
+
+所有接口均需在请求头携带 Token，格式为 `用户名:密码` 明文拼接（DEMO 简化方案）：
+
+```http
+X-Token: admin:admin123
+```
+
+| Token 示例 | 角色 | 可见敏感字段 |
+|------------|------|-------------|
+| `admin:admin123` | 管理员 | 全部（退款金额、责任归属等） |
+| `manager:manager123` | 运营主管 | 全部 |
+| `operator:op123` | 普通运营 | 敏感字段返回 `"***"` |
+| `analyst:data123` | 数据专员 | 支付金额可见，退款金额不可见 |
+
+**Token 注入**：前端 `common.js` 的 `request()` 函数自动从 `localStorage` 读取并注入，调用方无需手动处理。
+
+**鉴权失败**：返回 `{"code":401}` 后，前端自动清空登录态并跳转登录页。
+
+### 1.3 统一响应格式
+
+```json
+{
+  "code": 200,
+  "msg": "ok",
+  "data": { ... }
+}
+```
+
+| code | 含义 |
+|------|------|
+| 200 | 成功 |
+| 401 | 未认证（Token 缺失或错误） |
+| 403 | 权限不足 |
+| 500 | 服务异常 |
+
+### 1.4 前端请求封装
+
+```js
+// common.js 中的统一请求函数
+async function request(path, opts = {}) {
+  const url = API_BASE + path + (opts.params ? '?' + new URLSearchParams(opts.params) : '');
+  const res = await fetch(url, {
+    method: opts.method || 'GET',
+    headers: { 'Content-Type': 'application/json', 'X-Token': Auth.token },
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  const json = await res.json();
+  if (json.code === 401) { Auth.clear(); location.href = '../index.html'; return null; }
+  return json;
+}
+
+// 调用示例
+const res = await request('/products/refund');
+if (!res) return; // null 表示请求失败或 401 已处理
+```
+
+---
+
+## 2. 接口一：商品退款订单
+
+### 2.1 基本信息
+
+| 项目 | 内容 |
+|------|------|
+| 接口地址 | `GET /api/products/refund` |
+| 后端函数 | `products_refund()` in `backend/app.py` |
+| 前端调用 | `loadRefund()` in `frontend/js/product.js` |
+| 触发时机 | 商品看板加载，与其他模块并行（`Promise.all`） |
+| 需要认证 | 是（`@require_auth` 装饰器） |
+| 权限敏感字段 | `kpi.amount`、`rank[].amount`、`orders[].amount`、`orders[].owner` |
+
+### 2.2 请求格式
+
+```http
+GET /api/products/refund HTTP/1.1
+Host: 127.0.0.1:5000
+X-Token: admin:admin123
+```
+
+无请求体，无查询参数（DEMO 阶段返回固定模拟数据）。
+
+### 2.3 完整响应示例（admin 角色）
+
+```json
+{
+  "code": 200,
+  "msg": "ok",
+  "data": {
+    "kpi": {
+      "total": 1284,
+      "rate": 0.082,
+      "amount": 128640,
+      "avg_duration": 2.3,
+      "alert_count": 3
+    },
+    "trend": [
+      { "date": "2026-01", "count": 380, "amount": 38000 },
+      { "date": "2026-02", "count": 420, "amount": 42000 },
+      { "date": "2026-03", "count": 484, "amount": 48640 }
+    ],
+    "reasons": [
+      { "reason": "质量问题",   "count": 385, "pct": 0.30 },
+      { "reason": "尺寸不符",   "count": 321, "pct": 0.25 },
+      { "reason": "七天无理由", "count": 449, "pct": 0.35 },
+      { "reason": "物流破损",   "count": 129, "pct": 0.10 }
+    ],
+    "rank": [
+      { "name": "修身休闲裤",   "category": "裤子", "refund": 98, "rate": 0.19, "amount": 9800  },
+      { "name": "纯棉圆领T恤", "category": "T恤", "refund": 85, "rate": 0.07, "amount": 8500  },
+      { "name": "商务衬衫",     "category": "衬衫", "refund": 76, "rate": 0.12, "amount": 11400 },
+      { "name": "连帽卫衣",     "category": "卫衣", "refund": 64, "rate": 0.09, "amount": 9600  },
+      { "name": "羊毛混纺毛衣", "category": "毛衣", "refund": 58, "rate": 0.16, "amount": 14500 }
+    ],
+    "alerts": [
+      { "name": "修身休闲裤",   "category": "裤子", "rate": 0.19, "level": "red",    "duration": "已持续3天", "suggestion": "建议核查尺码标准，更新商品详情页尺码表" },
+      { "name": "羊毛混纺毛衣", "category": "毛衣", "rate": 0.16, "level": "red",    "duration": "已持续2天", "suggestion": "建议联系供应商检查批次质量问题" },
+      { "name": "商务衬衫",     "category": "衬衫", "rate": 0.12, "level": "yellow", "duration": "已持续1天", "suggestion": "关注退款原因，重点跟进物流破损问题" }
+    ],
+    "orders": [
+      { "id": "1001****2341", "name": "修身休闲裤",   "category": "裤子", "amount": 198, "reason": "尺寸不符",   "status": "已完成", "time": "2026-03-15", "owner": "商品运营" },
+      { "id": "1002****8821", "name": "纯棉圆领T恤", "category": "T恤", "amount": 89,  "reason": "质量问题",   "status": "处理中", "time": "2026-03-16", "owner": "采购" },
+      { "id": "1003****4412", "name": "商务衬衫",     "category": "衬衫", "amount": 299, "reason": "七天无理由", "status": "已完成", "time": "2026-03-16", "owner": "运营" },
+      { "id": "1004****7731", "name": "连帽卫衣",     "category": "卫衣", "amount": 229, "reason": "物流破损",   "status": "待审核", "time": "2026-03-17", "owner": "仓储" },
+      { "id": "1005****3309", "name": "羊毛混纺毛衣", "category": "毛衣", "amount": 459, "reason": "质量问题",   "status": "已拒绝", "time": "2026-03-17", "owner": "商品运营" }
+    ]
+  }
+}
+```
+
+### 2.4 字段说明
+
+#### data.kpi
+
+| 字段 | 类型 | 说明 | 权限 |
+|------|------|------|------|
+| `total` | int | 退款订单总数 | 全角色 |
+| `rate` | float | 退款率，`0.082` = 8.2% | 全角色 |
+| `amount` | int\|`"***"` | 退款金额合计（元） | admin/manager 可见 |
+| `avg_duration` | float | 平均处理时长（天） | 全角色 |
+| `alert_count` | int | 当前活跃预警数 | 全角色 |
+
+#### data.trend[]
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `date` | string | 月份，格式 `YYYY-MM` |
+| `count` | int | 当月退款订单数 |
+| `amount` | int | 当月退款金额（元） |
+
+#### data.reasons[]
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `reason` | string | 退款原因类别 |
+| `count` | int | 该原因退款数量 |
+| `pct` | float | 占比，`0.30` = 30% |
+
+#### data.rank[]
+
+| 字段 | 类型 | 说明 | 权限 |
+|------|------|------|------|
+| `name` | string | 商品名称 | 全角色 |
+| `category` | string | 商品类目 | 全角色 |
+| `refund` | int | 退款订单数 | 全角色 |
+| `rate` | float | 退款率 | 全角色 |
+| `amount` | int\|`"***"` | 退款金额 | admin/manager 可见 |
+
+#### data.alerts[]
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `name` | string | 预警商品名称 |
+| `category` | string | 所属类目 |
+| `rate` | float | 当前退款率 |
+| `level` | string | `"red"`（≥15%）/ `"yellow"`（≥10%） |
+| `duration` | string | 预警持续描述 |
+| `suggestion` | string | 优化建议文本 |
+
+#### data.orders[]
+
+| 字段 | 类型 | 说明 | 权限 |
+|------|------|------|------|
+| `id` | string | 订单号（脱敏，中间4位为 `****`） | 全角色 |
+| `name` | string | 商品名称 | 全角色 |
+| `category` | string | 商品类目 | 全角色 |
+| `amount` | int\|`"***"` | 退款金额（元） | admin/manager 可见 |
+| `reason` | string | 退款原因 | 全角色 |
+| `status` | string | 退款状态：待审核/处理中/已完成/已拒绝 | 全角色 |
+| `time` | string | 申请时间，格式 `YYYY-MM-DD` | 全角色 |
+| `owner` | string | 责任归属部门 | admin/manager 可见，其他返回 `"***"` |
+
+### 2.5 权限控制实现
+
+```python
+# backend/app.py
+sensitive = uinfo["role_key"] in ("admin", "manager")
+"amount": 128640 if sensitive else "***"
+"owner":  "商品运营" if sensitive else "***"
+```
+
+```js
+// frontend/js/product.js
+const sensitive = Auth.isSensitive(); // admin/manager/analyst
+// 实际展示以后端返回值为准，前端仅判断是否显示 masked 样式
+td.className = !sensitive ? 'masked-val' : '';
+```
+
+### 2.6 前端数据流
+
+```
+loadRefund()  →  GET /api/products/refund
+  res.data.kpi      →  renderRefundKpi()     →  核心指标卡片
+  res.data.trend    →  renderRefundTrend()   →  退款趋势折线图
+  res.data.reasons  →  renderRefundReason()  →  退款原因饼图
+  res.data.rank     →  renderRefundRank()    →  商品退款排行柱状图
+  res.data.alerts   →  renderRefundAlerts()  →  退款预警卡片
+  res.data.orders   →  renderRefundTable()   →  退款订单明细表格
+```
+
+---
+
+## 3. 接口二：用户转化漏斗（含复购）
+
+### 3.1 基本信息
+
+| 项目 | 内容 |
+|------|------|
+| 接口地址 | `GET /api/users/funnel` |
+| 后端函数 | `users_funnel()` in `backend/app.py` |
+| 前端调用 | `loadFunnel()` in `frontend/js/user.js` |
+| 触发时机 | 用户看板加载，与其他模块并行（`Promise.all`） |
+| 需要认证 | 是（`@require_auth` 装饰器） |
+| 权限敏感字段 | 无（所有数据均为聚合脱敏数据，全角色可见） |
+
+### 3.2 请求格式
+
+```http
+GET /api/users/funnel HTTP/1.1
+Host: 127.0.0.1:5000
+X-Token: operator:op123
+```
+
+无请求体，无查询参数（DEMO 阶段返回固定模拟数据）。
+
+### 3.3 完整响应示例
+
+```json
+{
+  "code": 200,
+  "msg": "ok",
+  "data": [
+    { "stage": "浏览", "count": 100000 },
+    { "stage": "加购", "count": 38000  },
+    { "stage": "下单", "count": 18000  },
+    { "stage": "支付", "count": 15200  },
+    { "stage": "复购", "count": 3648   }
+  ],
+  "repurchase": {
+    "rate": 0.24,
+    "orders": 3648,
+    "avg_interval": 18,
+    "by_level": [
+      { "level": "高消费", "count": 1520 },
+      { "level": "中消费", "count": 1480 },
+      { "level": "低消费", "count": 648  }
+    ],
+    "by_category": [
+      { "name": "T恤",  "count": 1120 },
+      { "name": "衬衫", "count": 890  },
+      { "name": "裤子", "count": 780  },
+      { "name": "卫衣", "count": 520  },
+      { "name": "毛衣", "count": 338  }
+    ],
+    "trend": [
+      { "date": "2026-01", "rate": 0.20 },
+      { "date": "2026-02", "rate": 0.21 },
+      { "date": "2026-03", "rate": 0.24 }
+    ]
+  }
+}
+```
+
+### 3.4 字段说明
+
+#### data[] — 漏斗主体（顺序固定，共5个环节）
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `stage` | string | 环节名：浏览 / 加购 / 下单 / 支付 / **复购**（第5个，新增） |
+| `count` | int | 该环节用户数（聚合数据，非个人信息） |
+
+**环节转化率计算（前端负责）**：
+```js
+convRate = data[i].count / data[i-1].count * 100  // 相邻环节转化率
+totalRate = data[i].count / data[0].count * 100    // 相对浏览的转化率
+```
+
+**复购定义**：支付完成后，在非当日再次下单的用户数（聚合统计，不含任何个人信息）。
+
+#### repurchase — 复购辅助数据
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `rate` | float | 复购转化率，`0.24` = 24%（= orders / 支付count） |
+| `orders` | int | 复购用户数（同 data[4].count） |
+| `avg_interval` | int | 平均复购间隔（天） |
+
+#### repurchase.by_level[] — 按用户消费层级拆分
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `level` | string | 用户层级：高消费 / 中消费 / 低消费 |
+| `count` | int | 该层级复购用户数 |
+
+#### repurchase.by_category[] — 按商品类目拆分
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `name` | string | 商品类目：T恤 / 衬衫 / 裤子 / 卫衣 / 毛衣 |
+| `count` | int | 该类目复购订单数 |
+
+#### repurchase.trend[] — 复购率趋势
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| `date` | string | 月份，格式 `YYYY-MM` |
+| `rate` | float | 当月复购转化率 |
+
+### 3.5 前端数据流
+
+```
+loadFunnel()  →  GET /api/users/funnel
+  res.data              →  ECharts 漏斗图（5环节，含复购🆕标识）
+  res.repurchase        →  renderRepurchaseKpi()    →  复购核心指标卡片×3
+  res.repurchase        →  renderRepurchaseDim()    →  复购维度柱状图
+                            （setRepurchaseDim('level'/'category') 切换）
+```
+
+### 3.6 漏斗图 hover 逻辑
+
+```js
+// user.js - tooltip formatter
+formatter: p => {
+  const idx = data.findIndex(d => d.stage === p.name);
+  const prev = idx > 0 ? data[idx-1].count : null;
+  const convRate = prev ? (p.value/prev*100).toFixed(1)+'%' : '—';
+  const extra = p.name === '复购'
+    ? `<br/>平均复购间隔: ${rp.avg_interval} 天<br/><small>定义：支付后再次下单（非当日）</small>`
+    : '';
+  return `${p.name}: ${fmtNum(p.value)} 人<br/>占浏览: ${(p.value/total*100).toFixed(1)}%<br/>环节转化: ${convRate}${extra}`;
+}
+```
+
+---
+
+## 4. 接口汇总与对比
+
+| 接口 | 方法 | 路径 | 认证 | 权限敏感 | 前端文件 |
+|------|------|------|------|----------|----------|
+| 退款订单 | GET | `/api/products/refund` | 是 | 是（金额/责任归属） | `product.js` |
+| 转化漏斗（含复购） | GET | `/api/users/funnel` | 是 | 否（全聚合数据） | `user.js` |
+
+---
+
+## 5. 数据来源说明
+
+| 数据类型 | 来源 | 说明 |
+|---------|------|------|
+| 退款订单数据 | `backend/app.py` 内存模拟数据 | DEMO 阶段硬编码，生产环境应从 SQLite/MySQL 查询 |
+| 漏斗/复购数据 | `backend/app.py` 内存模拟数据 | DEMO 阶段固定值，生产环境应按筛选日期动态计算 |
+| 权限判断 | `backend/app.py` `get_user_from_token()` | 解析 X-Token 头获取用户角色，决定敏感字段返回值 |
+| Token | `frontend/js/common.js` `Auth` 对象 | 登录后存入 `localStorage`，每次请求自动注入 |
+
+---
+
+## 6. 联调说明
+
+### 启动服务
+```bash
+cd backend
+python app.py
+# 服务启动于 http://127.0.0.1:5000
+```
+
+### 验证接口
+```powershell
+# 测试退款接口（需 X-Token 头）
+Invoke-WebRequest -Uri 'http://127.0.0.1:5000/api/products/refund' `
+  -Headers @{'X-Token'='admin:admin123'} -UseBasicParsing | Select -ExpandProperty StatusCode
+
+# 测试漏斗接口
+Invoke-WebRequest -Uri 'http://127.0.0.1:5000/api/users/funnel' `
+  -Headers @{'X-Token'='admin:admin123'} -UseBasicParsing | Select -ExpandProperty Content
+```
+
+### 前端访问地址
+```
+商品看板（含退款订单）：http://127.0.0.1:5000/frontend/pages/product.html
+用户看板（含复购漏斗）：http://127.0.0.1:5000/frontend/pages/user.html
+```
+
+### 常见问题
+
+| 现象 | 原因 | 解决 |
+|------|------|------|
+| 接口返回 401 | X-Token 缺失或格式错误 | 确认已登录，`localStorage` 中有 `token` |
+| 敏感字段显示 `***` | 当前角色无权限 | 使用 `admin:admin123` 或 `manager:manager123` 登录 |
+| 退款模块不显示 | Flask 未启动或端口被占用 | 运行 `启动看板.bat` 或手动 `python app.py` |
+| 复购环节不出现 | 旧版本 Flask 缓存 | 重启 Flask 服务 |
+

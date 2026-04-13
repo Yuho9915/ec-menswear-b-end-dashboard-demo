@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>帮助中心 - 电商男装可视化看板</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <script src="../js/common.js"></script>
+  <style>
+    .help-layout{display:grid;grid-template-columns:220px 1fr;gap:16px;align-items:start}
+    .help-nav{background:var(--white);border:1px solid var(--border);border-radius:var(--card-r);padding:16px 0;position:sticky;top:68px}
+    .help-nav-title{font-size:11px;font-weight:600;color:var(--muted);padding:0 16px 8px;text-transform:uppercase;letter-spacing:.5px}
+    .help-nav-item{display:block;padding:9px 16px;font-size:13px;color:var(--text);cursor:pointer;border-left:3px solid transparent;transition:all .15s;text-decoration:none}
+    .help-nav-item:hover{background:var(--bg);color:var(--primary);text-decoration:none}
+    .help-nav-item.active{background:#EFF6FF;color:var(--primary);border-left-color:var(--primary);font-weight:500}
+    .help-section{display:none}.help-section.active{display:block}
+    h2.sec-title{font-size:18px;font-weight:700;color:var(--title);margin-bottom:16px;padding-bottom:10px;border-bottom:2px solid var(--border)}
+    h3.sub-title{font-size:15px;font-weight:600;color:var(--primary);margin:20px 0 10px}
+    .help-p{font-size:13px;color:var(--text);line-height:1.8;margin-bottom:12px}
+    .help-table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:16px}
+    .help-table th{background:var(--bg);color:var(--primary);font-weight:600;padding:8px 12px;text-align:left;border:1px solid var(--border)}
+    .help-table td{padding:8px 12px;border:1px solid var(--border);color:var(--text);vertical-align:top}
+    .help-table tr:hover td{background:#F0F9FF}
+    .help-tip{background:#EFF6FF;border-left:3px solid var(--accent);padding:10px 14px;border-radius:0 4px 4px 0;font-size:13px;color:#1E40AF;margin-bottom:12px;line-height:1.7}
+    .help-warn{background:#FFF7ED;border-left:3px solid var(--warning);padding:10px 14px;border-radius:0 4px 4px 0;font-size:13px;color:#92400E;margin-bottom:12px;line-height:1.7}
+    .help-danger{background:#FEF2F2;border-left:3px solid var(--danger);padding:10px 14px;border-radius:0 4px 4px 0;font-size:13px;color:#B91C1C;margin-bottom:12px;line-height:1.7}
+    .badge{display:inline-block;padding:2px 8px;border-radius:3px;font-size:11px;font-weight:600}
+    .badge-blue{background:#DBEAFE;color:#1E40AF}.badge-green{background:#D1FAE5;color:#065F46}
+    .badge-yellow{background:#FEF3C7;color:#92400E}.badge-red{background:#FEE2E2;color:#B91C1C}
+    .badge-gray{background:#F3F4F6;color:#4B5563}
+    ol.help-steps{padding-left:20px}
+    ol.help-steps li{font-size:13px;color:var(--text);line-height:1.8;margin-bottom:6px}
+    ol.help-steps li b{color:var(--title)}
+    .faq-item{border:1px solid var(--border);border-radius:4px;margin-bottom:8px;overflow:hidden}
+    .faq-q{padding:12px 16px;font-size:13px;font-weight:500;color:var(--title);cursor:pointer;display:flex;justify-content:space-between;align-items:center;background:var(--white);transition:background .15s;user-select:none}
+    .faq-q:hover{background:var(--bg)}
+    .faq-q .arrow{font-size:11px;color:var(--muted);transition:transform .2s}
+    .faq-q.open .arrow{transform:rotate(180deg)}
+    .faq-a{display:none;padding:12px 16px;font-size:13px;color:var(--text);background:var(--bg);line-height:1.8;border-top:1px solid var(--border)}
+    .faq-q.open + .faq-a{display:block}
+    .search-bar{display:flex;gap:8px;margin-bottom:16px}
+    .search-bar input{flex:1;padding:8px 14px;border:1px solid var(--border);border-radius:4px;font-size:13px;outline:none;font-family:inherit;transition:border .15s}
+    .search-bar input:focus{border-color:var(--accent)}
+    mark{background:#FEF08A;border-radius:2px;padding:0 2px;font-style:normal}
+    @media(max-width:768px){.help-layout{grid-template-columns:1fr}.help-nav{position:static}}
+  </style>
+</head>
+<body>
+<div id="navbar" class="navbar"></div>
+<div id="role-bar" class="role-bar"></div>
+
+<div class="main">
+  <div class="search-bar">
+    <input type="text" id="help-search" placeholder="搜索帮助内容，例如：导出、权限、筛选、库存..." oninput="searchHelp(this.value)">
+    <button class="btn btn-sm" onclick="clearSearch()" style="background:var(--bg);color:var(--text);border:1px solid var(--border)">清除</button>
+  </div>
+
+  <div class="help-layout">
+    <div class="help-nav">
+      <div class="help-nav-title">帮助中心</div>
+      <a class="help-nav-item active" onclick="showSection('guide')">📖 操作指引</a>
+      <a class="help-nav-item" onclick="showSection('metrics')">📐 数据计算逻辑</a>
+      <a class="help-nav-item" onclick="showSection('permission')">🔒 权限说明</a>
+      <a class="help-nav-item" onclick="showSection('desens')">🛡️ 数据脱敏规则</a>
+      <a class="help-nav-item" onclick="showSection('export')">⬇ 导出操作指引</a>
+      <a class="help-nav-item" onclick="showSection('faq')">❓ 常见问题</a>
+    </div>
+
+    <div id="help-content">
+
+      <!-- 操作指引 -->
+      <div class="card help-section active" id="sec-guide">
+        <h2 class="sec-title">📖 操作指引</h2>
+        <h3 class="sub-title">1. 登录系统</h3>
+        <p class="help-p">打开浏览器访问看板根目录 <code>index.html</code>，输入企业账号密码后点击「登录」。不同角色可访问的看板和数据范围不同，请使用管理员分配的账号登录。</p>
+        <div class="help-tip">💡 DEMO 模式下系统内置 6 类测试账号，详见登录页「DEMO 测试账号」说明框。</div>
+        <h3 class="sub-title">2. 切换看板</h3>
+        <p class="help-p">顶部导航栏提供四类看板入口：<b>核心数据</b>、<b>商品看板</b>、<b>仓库看板</b>、<b>用户看板</b>。点击对应入口即可切换，当前筛选条件自动保留，无需重新设置。</p>
+        <h3 class="sub-title">3. 日期筛选</h3>
+        <ol class="help-steps">
+          <li>点击筛选区的<b>快速筛选按钮</b>（今日 / 近 7 天 / 本月等），图表立即刷新；</li>
+          <li>也可在日期输入框中<b>手动输入起止日期</b>，点击「确认」按钮刷新；</li>
+          <li>勾选「<b>同期对比</b>」后，图表中将叠加去年同期数据（虚线显示）；</li>
+          <li>筛选条件会<b>自动记忆</b>，下次打开看板时自动恢复上次设置。</li>
+        </ol>
+        <div class="help-warn">⚠ 普通运营角色仅可筛选近 3 个月数据，超出范围会弹出权限提示，请联系管理员申请扩展权限。</div>
+        <h3 class="sub-title">4. 图表交互</h3>
+        <ol class="help-steps">
+          <li><b>Hover（悬停）</b>图表区域，查看该时间点或维度的详细数值及计算说明；</li>
+          <li><b>滚轮缩放</b>可放大 / 缩小折线图的时间轴范围；</li>
+          <li>点击图表<b>图例</b>可显示 / 隐藏对应数据系列；</li>
+          <li>商品销量排行支持「<b>切换排序</b>」按钮切换升序 / 降序展示。</li>
+        </ol>
+        <h3 class="sub-title">5. 预警查看</h3>
+        <p class="help-p">商品看板和仓库看板中展示库存预警信息。<span class="badge badge-red">红色</span> 表示紧急预警，需立即处理；<span class="badge badge-yellow">黄色</span> 表示提醒，需关注跟进。</p>
+        <h3 class="sub-title">6. 操作日志</h3>
+        <p class="help-p">点击顶部导航栏「📋 操作日志」，查看系统内所有关键操作记录（登录、筛选、导出等）。管理员可查看全部日志，普通用户仅可查看自身操作记录。</p>
+      </div>
+
+      <!-- 数据计算逻辑 -->
+      <div class="card help-section" id="sec-metrics">
+        <h2 class="sec-title">📐 数据计算逻辑</h2>
+        <h3 class="sub-title">核心数据指标</h3>
+        <table class="help-table">
+          <thead><tr><th>指标名称</th><th>计算公式</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td>GMV</td><td>成交总额 × 1.12（含税）</td><td>含退款订单，反映整体交易规模</td></tr>
+            <tr><td>销售额</td><td>各日实际销售金额累计</td><td>有效收入口径，剔除退款</td></tr>
+            <tr><td>客单价</td><td>销售额 ÷ 有效订单量</td><td>反映单笔订单平均价值</td></tr>
+            <tr><td>转化率</td><td>下单用户数 ÷ 访问用户数</td><td>行业均值约 3%-5%</td></tr>
+            <tr><td>退款率</td><td>退款订单数 ÷ 总订单数</td><td>越低越好，男装均值约 5%</td></tr>
+            <tr><td>有效订单量</td><td>总订单量 × (1 - 退款率)</td><td>剔除退款后的实际成交订单</td></tr>
+            <tr><td>退款金额</td><td>销售额 × 退款率</td><td>敏感数据，管理员/运营主管可见</td></tr>
+            <tr><td>平均发货时长</td><td>付款到发货平均小时数</td><td>反映仓储效率，目标 ≤ 24h</td></tr>
+          </tbody>
+        </table>
+        <h3 class="sub-title">商品类指标</h3>
+        <table class="help-table">
+          <thead><tr><th>指标名称</th><th>计算公式</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td>毛利率</td><td>(售价 - 成本) ÷ 售价</td><td>成本敏感数据，需权限查看</td></tr>
+            <tr><td>动销率</td><td>动销商品数 ÷ 总商品数</td><td>统计周期内有销售记录的商品比例</td></tr>
+            <tr><td>缺货预警</td><td>库存 &lt; 100 件</td><td>触发红色预警，建议紧急补货</td></tr>
+            <tr><td>积压预警</td><td>库存 &gt; 近期销量×50% 且 &gt;800件</td><td>触发黄色预警，注意清库</td></tr>
+          </tbody>
+        </table>
+        <h3 class="sub-title">仓库类指标</h3>
+        <table class="help-table">
+          <thead><tr><th>指标名称</th><th>计算公式</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td>库存周转率</td><td>销售成本 ÷ 平均库存金额</td><td>反映库存消化速度，越高越好</td></tr>
+            <tr><td>库存周转天数</td><td>365 ÷ 库存周转率</td><td>天数越少库存流动越快</td></tr>
+            <tr><td>发货及时率</td><td>当日发货订单数 ÷ 当日应发订单数</td><td>衡量仓储履约能力</td></tr>
+            <tr><td>库存损耗率</td><td>(破损+丢失+过期) ÷ 总库存件数</td><td>行业参考值 &lt; 1%</td></tr>
+          </tbody>
+        </table>
+        <h3 class="sub-title">用户类指标</h3>
+        <table class="help-table">
+          <thead><tr><th>指标名称</th><th>计算公式</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td>激活率</td><td>注册后首次下单用户数 ÷ 新增注册用户数</td><td>反映新用户质量</td></tr>
+            <tr><td>次日留存率</td><td>注册次日再次下单用户 ÷ 当日新增用户</td><td>衡量短期粘性</td></tr>
+            <tr><td>7日留存率</td><td>注册后7日内再次下单 ÷ 当日新增用户</td><td>衡量中期留存</td></tr>
+            <tr><td>30日留存率</td><td>注册后30日内再次下单 ÷ 当日新增用户</td><td>衡量长期价值</td></tr>
+            <tr><td>复购率</td><td>有2次及以上购买记录用户 ÷ 总购买用户</td><td>男装行业参考值 15%-25%</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 权限说明 -->
+      <div class="card help-section" id="sec-permission">
+        <h2 class="sec-title">🔒 权限说明</h2>
+        <p class="help-p">本系统遵循「最小权限」原则，不同角色仅可访问其岗位所需的数据和功能，禁止越权操作。</p>
+        <h3 class="sub-title">角色权限对照表</h3>
+        <table class="help-table">
+          <thead><tr><th>角色</th><th>账号</th><th>可访问看板</th><th>敏感数据</th><th>导出权限</th></tr></thead>
+          <tbody>
+            <tr><td><span class="badge badge-red">管理员</span></td><td>admin</td><td>全部看板</td><td>✅ 全部（含成本/毛利）</td><td>✅ 含汇总导出</td></tr>
+            <tr><td><span class="badge badge-blue">运营主管</span></td><td>manager</td><td>全部看板</td><td>✅ 销售成本、毛利</td><td>✅ 当前看板</td></tr>
+            <tr><td><span class="badge badge-gray">普通运营</span></td><td>operator</td><td>全部看板</td><td>❌ 仅销售额/订单量</td><td>✅ 当前看板</td></tr>
+            <tr><td><span class="badge badge-blue">仓储主管</span></td><td>wh_mgr</td><td>仓库/商品看板</td><td>✅ 库存金额</td><td>✅ 当前看板</td></tr>
+            <tr><td><span class="badge badge-gray">仓储人员</span></td><td>wh_staff</td><td>仓库看板</td><td>❌ 基础仓库数据</td><td>❌</td></tr>
+            <tr><td><span class="badge badge-green">数据专员</span></td><td>analyst</td><td>全部看板</td><td>✅ 全部数据分析权限</td><td>✅ 当前看板</td></tr>
+          </tbody>
+        </table>
+        <div class="help-warn">⚠ 无权限模块显示为灰色或 *** 遮盖，点击后弹出权限提示，请联系管理员（admin 账号）申请权限调整。</div>
+      </div>
+
+      <!-- 数据脱敏规则 -->
+      <div class="card help-section" id="sec-desens">
+        <h2 class="sec-title">🛡️ 数据脱敏规则</h2>
+        <p class="help-p">为保护用户隐私，所有个人信息均经过脱敏处理，系统禁止展示任何完整隐私数据。</p>
+        <table class="help-table">
+          <thead><tr><th>数据类型</th><th>脱敏规则</th><th>示例</th></tr></thead>
+          <tbody>
+            <tr><td>手机号</td><td>隐藏中间4位</td><td>138****5678</td></tr>
+            <tr><td>收货地址</td><td>仅保留省份/城市，隐藏详细门牌</td><td>广东省广州市</td></tr>
+            <tr><td>身份证号</td><td>禁止展示，完全屏蔽</td><td>***</td></tr>
+            <tr><td>用户姓名</td><td>禁止展示，仅展示聚合数据</td><td>不展示</td></tr>
+            <tr><td>敏感金额（普通运营）</td><td>显示 ***，hover 提示权限不足</td><td>***</td></tr>
+            <tr><td>成本/毛利（无权限角色）</td><td>显示 ***，点击弹出权限提示</td><td>***</td></tr>
+          </tbody>
+        </table>
+        <div class="help-tip">📌 用户数据看板所有数据均为聚合分析结果，不包含任何个人信息。</div>
+        <div class="help-danger">🚫 禁止导出包含隐私明细的数据，违规操作将被记录并向管理员预警。</div>
+      </div>
+
+      <!-- 导出操作指引 -->
+      <div class="card help-section" id="sec-export">
+        <h2 class="sec-title">⬇ 导出操作指引</h2>
+        <h3 class="sub-title">导出步骤</h3>
+        <ol class="help-steps">
+          <li>在筛选区设置好所需的<b>日期范围</b>；</li>
+          <li>点击筛选区右侧的「<b>⬇ 导出数据</b>」按钮；</li>
+          <li>在弹窗中选择导出格式（<b>JSON / Excel / CSV</b>）；</li>
+          <li>输入您的<b>登录密码</b>进行身份验证；</li>
+          <li>验证通过后点击「确认导出」，文件将自动下载。</li>
+        </ol>
+        <div class="help-tip">💡 管理员可额外看到「📦 导出汇总」按钮，支持一次性导出所有看板数据打包文件。</div>
+        <h3 class="sub-title">导出格式说明</h3>
+        <table class="help-table">
+          <thead><tr><th>格式</th><th>适用场景</th><th>兼容软件</th></tr></thead>
+          <tbody>
+            <tr><td>Excel (.xlsx)</td><td>日常数据分析、汇报</td><td>Office 2016+、WPS 2019+</td></tr>
+            <tr><td>CSV</td><td>导入 ERP、BI 工具</td><td>所有表格软件、数据库工具</td></tr>
+            <tr><td>JSON</td><td>开发对接、系统集成</td><td>开发工具、API 对接</td></tr>
+          </tbody>
+        </table>
+        <div class="help-warn">⚠ 导出包含敏感数据的文件时，系统会弹出安全提示，请妥善保管导出文件，不得对外传播。</div>
+        <div class="help-tip">📋 所有导出操作均会自动记录在操作日志中，管理员可随时查阅追溯。</div>
+      </div>
+
+      <!-- 常见问题 -->
+      <div class="card help-section" id="sec-faq">
+        <h2 class="sec-title">❓ 常见问题</h2>
+        <div class="faq-item">
+          <div class="faq-q" onclick="toggleFaq(this)">图表数据不更新，怎么办？<span class="arrow">▼</span></div>
+          <div class="faq-a">请检查：① 是否点击了「确认」按钮；② 后台 Flask 服务是否正常运行（访问 http://127.0.0.1:5000/api/health 验证）；③ 尝试刷新页面（F5）重新加载。</div>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q" onclick="toggleFaq(this)">看到的数据都是 ***，如何查看完整数据？<span class="arrow">▼</span></div>
+          <div class="faq-a">*** 表示当前角色无权查看该数据。请联系系统管理员（admin 账号持有人）申请对应权限，权限调整后重新登录即可查看。</div>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q" onclick="toggleFaq(this)">导出失败，提示密码错误？<span class="arrow">▼</span></div>
+          <div class="faq-a">导出时需要输入您当前账号的<b>登录密码</b>进行身份验证。如忘记密码，请联系管理员重置（DEMO 模式密码见登录页说明）。</div>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q" onclick="toggleFaq(this)">为什么用户数据看板没有具体用户信息？<span class="arrow">▼</span></div>
+          <div class="faq-a">用户数据看板严格遵循隐私保护规范，所有数据均为聚合分析结果，不展示任何个人姓名、手机号、地址等隐私信息，这是合规要求，不可绕过。</div>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q" onclick="toggleFaq(this)">后台服务如何启动？<span class="arrow">▼</span></div>
+          <div class="faq-a">进入项目 backend 目录，执行 <code>pip install flask flask-cors</code> 安装依赖，再执行 <code>python app.py</code> 启动服务，服务默认运行在 http://127.0.0.1:5000，启动后打开 index.html 即可使用看板。</div>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q" onclick="toggleFaq(this)">操作日志可以删除吗？<span class="arrow">▼</span></div>
+          <div class="faq-a">不可以。操作日志为合规留存记录，系统禁止删除，所有关键操作均永久留存，管理员可查阅全部日志，普通用户仅可查看自身操作记录。</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+if (!requireLogin()) throw new Error('not logged in');
+renderNavbar('');
+renderRoleBar();
+
+function showSection(id) {
+  document.querySelectorAll('.help-section').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.help-nav-item').forEach(el => el.classList.remove('active'));
+  const sec = document.getElementById('sec-' + id);
+  if (sec) sec.classList.add('active');
+  document.querySelectorAll('.help-nav-item').forEach(el => {
+    if (el.getAttribute('onclick') && el.getAttribute('onclick').includes(id)) el.classList.add('active');
+  });
+}
+
+function toggleFaq(el) {
+  el.classList.toggle('open');
+}
+
+function searchHelp(q) {
+  const query = q.trim().toLowerCase();
+  if (!query) { clearSearch(); return; }
+  document.querySelectorAll('.help-section').forEach(sec => {
+    const text = sec.textContent.toLowerCase();
+    if (text.includes(query)) {
+      document.querySelectorAll('.help-section').forEach(s => s.classList.remove('active'));
+      sec.classList.add('active');
+    }
+  });
+}
+
+function clearSearch() {
+  document.getElementById('help-search').value = '';
+  document.querySelectorAll('.help-section').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.help-nav-item').forEach(el => el.classList.remove('active'));
+  document.getElementById('sec-guide').classList.add('active');
+  document.querySelector('.help-nav-item').classList.add('active');
+}
+</script>
+</body>
+</html> 
+            

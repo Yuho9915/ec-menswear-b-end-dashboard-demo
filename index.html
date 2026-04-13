@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>电商男装可视化看板 DEMO - 登录</title>
+  <link rel="stylesheet" href="frontend/css/style.css">
+  <style>
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #0f1f5c 0%, #1E40AF 50%, #1e3a8a 100%);
+      font-family: 'Noto Sans SC', 'Microsoft YaHei', Arial, sans-serif;
+    }
+
+    .login-wrap {
+      display: flex;
+      width: 860px;
+      max-width: 96vw;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 20px 60px rgba(0,0,0,.35);
+    }
+
+    /* ── 左侧品牌区 ── */
+    .login-brand {
+      flex: 1;
+      background: linear-gradient(160deg, #1E3A8A 0%, #1E40AF 100%);
+      padding: 48px 36px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+    .login-brand::before {
+      content: '';
+      position: absolute;
+      width: 300px; height: 300px;
+      border-radius: 50%;
+      background: rgba(255,255,255,.04);
+      top: -80px; left: -80px;
+    }
+    .login-brand::after {
+      content: '';
+      position: absolute;
+      width: 200px; height: 200px;
+      border-radius: 50%;
+      background: rgba(255,255,255,.04);
+      bottom: -60px; right: -60px;
+    }
+    .brand-logo {
+      font-size: 36px;
+      margin-bottom: 4px;
+    }
+    .brand-name {
+      font-size: 22px;
+      font-weight: 700;
+      color: #fff;
+      line-height: 1.3;
+    }
+    .brand-desc {
+      font-size: 13px;
+      color: rgba(255,255,255,.65);
+      line-height: 1.7;
+    }
+    .brand-features {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .brand-feat {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: rgba(255,255,255,.8);
+    }
+    .brand-feat-icon {
+      width: 28px; height: 28px;
+      background: rgba(255,255,255,.12);
+      border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    /* ── 右侧登录表单 ── */
+    .login-form-wrap {
+      width: 380px;
+      background: #fff;
+      padding: 48px 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .login-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #1F2937;
+      margin-bottom: 6px;
+    }
+    .login-subtitle {
+      font-size: 13px;
+      color: #6B7280;
+      margin-bottom: 28px;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+    .form-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: #374151;
+      margin-bottom: 6px;
+    }
+    .form-input {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid #E5E7EB;
+      border-radius: 4px;
+      font-size: 14px;
+      color: #1F2937;
+      outline: none;
+      transition: border-color .15s, box-shadow .15s;
+      font-family: inherit;
+    }
+    .form-input:focus {
+      border-color: #1E40AF;
+      box-shadow: 0 0 0 3px rgba(30,64,175,.1);
+    }
+    .form-select {
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236B7280' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+      padding-right: 36px;
+      cursor: pointer;
+    }
+
+    .login-btn {
+      width: 100%;
+      padding: 11px;
+      background: #1E40AF;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background .15s;
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .login-btn:hover { background: #1a37a0; }
+    .login-btn:disabled { background: #93C5FD; cursor: not-allowed; }
+
+    .login-error {
+      background: #FEF2F2;
+      border: 1px solid #FECACA;
+      color: #B91C1C;
+      font-size: 13px;
+      padding: 8px 12px;
+      border-radius: 4px;
+      margin-top: 10px;
+      display: none;
+    }
+
+    .login-compliance {
+      margin-top: 20px;
+      font-size: 11px;
+      color: #9CA3AF;
+      text-align: center;
+      line-height: 1.6;
+    }
+
+    .demo-hint {
+      background: #EFF6FF;
+      border: 1px solid #BFDBFE;
+      border-radius: 4px;
+      padding: 10px 12px;
+      margin-bottom: 20px;
+    }
+    .demo-hint-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: #1E40AF;
+      margin-bottom: 6px;
+    }
+    .demo-hint-row {
+      font-size: 11px;
+      color: #3B82F6;
+      line-height: 1.8;
+    }
+    .demo-hint-row b { color: #1E40AF; }
+
+    .spinner-inline {
+      display: inline-block;
+      width: 14px; height: 14px;
+      border: 2px solid rgba(255,255,255,.4);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 640px) {
+      .login-brand { display: none; }
+      .login-form-wrap { width: 100%; padding: 36px 24px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="login-wrap">
+  <!-- 左侧品牌区 -->
+  <div class="login-brand">
+    <div>
+      <div class="brand-logo">📦</div>
+      <div class="brand-name">电商男装<br>可视化看板 DEMO</div>
+    </div>
+    <div class="brand-desc">
+      面向电商男装企业 B 端岗位人员的数据可视化分析平台，
+      覆盖「交易 · 商品 · 仓储 · 用户」全链路数据。
+    </div>
+    <div class="brand-features">
+      <div class="brand-feat">
+        <div class="brand-feat-icon">📊</div>
+        <span>核心数据看板 · 实时销售监控</span>
+      </div>
+      <div class="brand-feat">
+        <div class="brand-feat-icon">👕</div>
+        <span>商品看板 · 库存预警 · 销量排行</span>
+      </div>
+      <div class="brand-feat">
+        <div class="brand-feat-icon">🏭</div>
+        <span>仓库看板 · 出入库趋势分析</span>
+      </div>
+      <div class="brand-feat">
+        <div class="brand-feat-icon">👤</div>
+        <span>用户看板 · 留存漏斗 · 画像分析</span>
+      </div>
+      <div class="brand-feat">
+        <div class="brand-feat-icon">🔒</div>
+        <span>多角色权限 · 数据脱敏 · 操作日志</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 右侧登录表单 -->
+  <div class="login-form-wrap">
+    <div class="login-title">欢迎登录</div>
+    <div class="login-subtitle">请使用企业账号登录可视化看板系统</div>
+
+    <!-- DEMO 账号提示 -->
+    <div class="demo-hint">
+      <div class="demo-hint-title">📋 DEMO 测试账号</div>
+      <div class="demo-hint-row">
+        <b>管理员：</b>admin / admin123<br>
+        <b>运营主管：</b>manager / manager123<br>
+        <b>普通运营：</b>operator / op123<br>
+        <b>仓储主管：</b>wh_mgr / wh123
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="username">用户名</label>
+      <input class="form-input" id="username" type="text" placeholder="请输入用户名" autocomplete="username">
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="password">密码</label>
+      <input class="form-input" id="password" type="password" placeholder="请输入密码" autocomplete="current-password">
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="role-select">角色确认</label>
+      <select class="form-input form-select" id="role-select">
+        <option value="">-- 自动识别角色 --</option>
+        <option value="admin">管理员</option>
+        <option value="manager">运营主管</option>
+        <option value="operator">普通运营</option>
+        <option value="wh_manager">仓储主管</option>
+        <option value="wh_staff">仓储人员</option>
+        <option value="analyst">数据专员</option>
+      </select>
+    </div>
+
+    <button class="login-btn" id="login-btn" onclick="doLogin()">
+      <span id="btn-text">登 录</span>
+    </button>
+    <div class="login-error" id="login-error"></div>
+
+    <div class="login-compliance">
+      登录即表示同意《数据安全与隐私保护规范》<br>
+      本系统数据仅用于企业内部运营分析，禁止外部传播
+    </div>
+  </div>
+</div>
+
+<script>
+  const API_BASE = 'http://127.0.0.1:5000/api';
+
+  // 已登录则直接跳转
+  if (localStorage.getItem('token')) {
+    const base = location.protocol === 'file:' ? 'frontend/pages/overview.html' : '/frontend/pages/overview.html';
+    location.href = base;
+  }
+
+  // 回车提交
+  document.addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+
+  async function doLogin() {
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value;
+    const errEl = document.getElementById('login-error');
+    const btn   = document.getElementById('login-btn');
+    const btnTxt = document.getElementById('btn-text');
+
+    if (!username || !password) {
+      showError('请输入用户名和密码');
+      return;
+    }
+
+    btn.disabled = true;
+    btnTxt.innerHTML = '<span class="spinner-inline"></span> 登录中...';
+    errEl.style.display = 'none';
+
+    try {
+      const res = await fetch(API_BASE + '/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+      });
+      const json = await res.json();
+      if (json.code === 200) {
+        const d = json.data;
+        localStorage.setItem('token',    d.token);
+        localStorage.setItem('username', d.username);
+        localStorage.setItem('role',     d.role);
+        localStorage.setItem('role_key', d.role_key);
+        const dest = location.protocol === 'file:' ? 'frontend/pages/overview.html' : '/frontend/pages/overview.html';
+        location.href = dest;
+      } else {
+        showError(json.msg || '用户名或密码错误');
+      }
+    } catch(e) {
+      showError('无法连接后台服务，请确认 Flask 服务已启动（端口 5000）');
+    } finally {
+      btn.disabled = false;
+      btnTxt.textContent = '登 录';
+    }
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('login-error');
+    el.textContent = '⚠ ' + msg;
+    el.style.display = 'block';
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>操作日志 - 电商男装可视化看板</title>
+  <link rel="stylesheet" href="../css/style.css">
+  <script src="../js/common.js"></script>
+</head>
+<body>
+<div id="navbar" class="navbar"></div>
+<div id="role-bar" class="role-bar"></div>
+
+<div class="main">
+  <div class="card">
+    <div class="card-title">📋 操作日志
+      <span style="font-size:12px;color:var(--muted);font-weight:400;margin-left:8px">
+        ${Auth.isAdmin ? '管理员可查看全部日志' : '当前仅显示您的操作记录'}
+      </span>
+    </div>
+
+    <!-- 筛选区 -->
+    <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">
+      <input class="filter-input" id="log-user" placeholder="操作人" style="width:120px">
+      <input class="filter-input" id="log-start" type="date" style="width:140px">
+      <input class="filter-input" id="log-end"   type="date" style="width:140px">
+      <select class="filter-input" id="log-type" style="width:130px">
+        <option value="">全部类型</option>
+        <option>用户登录</option>
+        <option>查看看板</option>
+        <option>导出数据</option>
+        <option>筛选操作</option>
+      </select>
+      <button class="btn btn-primary btn-sm" onclick="loadLogs(1)">查询</button>
+    </div>
+
+    <div style="overflow-x:auto">
+      <table class="data-table">
+        <thead><tr>
+          <th>#</th><th>操作人</th><th>角色</th>
+          <th>操作时间</th><th>操作内容</th><th>结果</th>
+        </tr></thead>
+        <tbody id="log-tbody"></tbody>
+      </table>
+    </div>
+    <div class="pagination" id="log-page"></div>
+  </div>
+</div>
+
+<script>
+if (!requireLogin()) throw new Error('not logged in');
+renderNavbar('');
+renderRoleBar();
+
+let currentPage = 1;
+
+async function loadLogs(page = 1) {
+  currentPage = page;
+  const res = await request('/logs', { params: { page } });
+  if (!res) return;
+  const { list, total } = res.data;
+  const tbody = document.getElementById('log-tbody');
+  if (!list.length) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px">暂无操作日志</td></tr>';
+    return;
+  }
+  tbody.innerHTML = list.map(l => `
+    <tr>
+      <td style="color:var(--muted)">${l.id}</td>
+      <td>${l.user}</td>
+      <td><span style="background:var(--bg);padding:2px 6px;border-radius:3px;font-size:12px">${l.role}</span></td>
+      <td style="white-space:nowrap">${l.time}</td>
+      <td>${l.action}</td>
+      <td><span style="color:var(--success);font-size:12px">✓ ${l.result}</span></td>
+    </tr>
+  `).join('');
+
+  const totalPages = Math.ceil(total / 10);
+  const pageEl = document.getElementById('log-page');
+  pageEl.innerHTML = Array.from({ length: Math.min(totalPages, 8) }, (_, i) => `
+    <div class="page-btn ${i+1 === currentPage ? 'active' : ''}" onclick="loadLogs(${i+1})">${i+1}</div>
+  `).join('');
+}
+
+loadLogs(1);
+</script>
+</body>
+</html>
